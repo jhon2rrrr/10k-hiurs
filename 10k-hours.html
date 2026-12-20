@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Путь к 10 000 часов</title>
+<meta name="claude:search" content="Калькулятор прогресса к 10 000 часов практики. Вводите набранные часы и номер дня, страница считает средние часы в день и дату достижения цели. Простая тёмная и светлая тема.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--text:#1d1d1b;--muted:#6b6a65;--accent:#2a6df4;--line:#e2e0d8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--card:#222428;--text:#ecebe6;--muted:#9a9990;--accent:#6b9bff;--line:#34363b}}
+:root[data-theme="dark"]{--bg:#17181a;--card:#222428;--text:#ecebe6;--muted:#9a9990;--accent:#6b9bff;--line:#34363b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px}
+main{max-width:520px;margin:0 auto}
+h1{font-size:22px;margin:8px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+input{width:100%;font-size:18px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+button{font-size:16px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer;white-space:nowrap}
+button.p{background:var(--accent);color:#fff;border-color:var(--accent)}
+.big{font-size:30px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.m{font-size:13px;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+code{font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Путь к 10 000 часов</h1>
+
+<div class="card">
+  <label>Набрано часов всего</label>
+  <div class="row">
+    <button id="hm">−0.5</button><input id="hours" type="number" step="0.1" min="0"><button id="hp">+0.5</button>
+  </div>
+  <label>День по счёту (сегодня — по умолчанию)</label>
+  <div class="row">
+    <button id="dm">−</button><input id="days" type="number" step="1" min="1"><button id="dp">+</button><button id="today">Сегодня</button>
+  </div>
+  <div class="grid">
+    <div><label>Дата старта</label><input id="start" type="date"></div>
+    <div><label>Цель, часов</label><input id="goal" type="number" min="1"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="m">Среднее в день</div><div class="big" id="avg">—</div>
+  <div class="grid" style="margin-top:12px">
+    <div><div class="m">Осталось дней</div><div class="big" id="left" style="font-size:22px">—</div></div>
+    <div><div class="m">Это примерно</div><div class="big" id="yrs" style="font-size:22px">—</div></div>
+  </div>
+  <div class="m" style="margin-top:12px">Дата достижения цели</div><div class="big" id="date" style="font-size:22px">—</div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="m" id="pct" style="margin-top:6px"></div>
+</div>
+
+<div class="card m">
+  Формула: <code>среднее = часы ÷ дни</code>, <code>всего дней = цель × дни ÷ часы</code>, <code>осталось = всего дней − дни</code>.
+  Каждый день меняйте только «Набрано часов всего». Номер дня считается сам, а кнопки ± позволяют посмотреть, как упадёт среднее, если пропустить день.
+</div>
+</main>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var DAY=86400000;
+  function load(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
+  function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  function parse(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+  function todayDay(){
+    var s=parse($("start").value||"2026-12-16"),n=new Date();
+    n=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+    return Math.max(1,Math.round((n-s)/DAY)+1);
+  }
+  $("hours").value=load("h10k_hours","8");
+  $("start").value=load("h10k_start","2026-12-16");
+  $("goal").value=load("h10k_goal","10000");
+  $("days").value=todayDay();
+
+  function fmt(n,d){return n.toLocaleString("ru-RU",{maximumFractionDigits:d})}
+  function calc(){
+    var H=parseFloat($("hours").value),D=parseInt($("days").value,10),G=parseFloat($("goal").value);
+    save("h10k_hours",$("hours").value);save("h10k_start",$("start").value);save("h10k_goal",$("goal").value);
+    if(!(H>0)||!(D>0)||!(G>0)||!$("start").value){
+      ["avg","left","yrs","date"].forEach(function(i){$(i).textContent="—"});return;
+    }
+    var avg=H/D,total=Math.ceil(G*D/H),left=Math.max(0,total-D);
+    var fin=new Date(parse($("start").value).getTime()+(total-1)*DAY);
+    $("avg").textContent=fmt(avg,2)+" ч/день";
+    $("left").textContent=fmt(left,0);
+    $("yrs").textContent=fmt(left/365.25,1)+" лет";
+    $("date").textContent=fin.toLocaleDateString("ru-RU");
+    var p=Math.min(100,H/G*100);
+    $("bar").style.width=p+"%";
+    $("pct").textContent=fmt(p,2)+"% · "+fmt(H,1)+" из "+fmt(G,0)+" ч за "+D+" дн.";
+  }
+  function bump(id,step,min){var el=$(id);el.value=Math.max(min,Math.round(((parseFloat(el.value)||0)+step)*10)/10);calc()}
+  $("hm").onclick=function(){bump("hours",-0.5,0)};
+  $("hp").onclick=function(){bump("hours",0.5,0)};
+  $("dm").onclick=function(){bump("days",-1,1)};
+  $("dp").onclick=function(){bump("days",1,1)};
+  $("today").onclick=function(){$("days").value=todayDay();calc()};
+  ["hours","days","goal","start"].forEach(function(i){$(i).addEventListener("input",calc)});
+  calc();
+})();
+</script>
+</body>
+</html>
